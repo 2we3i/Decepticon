@@ -37,6 +37,39 @@ const PORT = Number(process.env.DECEPTICON_DESKTOP_PORT || 8765);
 const BIND = '127.0.0.1';
 
 const app = express();
+
+// DNS-rebinding defense: require Host header to match 127.0.0.1/localhost:PORT
+// and (for state-changing methods) Origin to match the same. Loopback binding
+// alone is NOT enough — an attacker page with a rebound A record can hit us
+// same-origin once DNS flips to 127.0.0.1.
+const ALLOWED_HOSTS = new Set([
+  `127.0.0.1:${PORT}`,
+  `localhost:${PORT}`,
+  `[::1]:${PORT}`,
+]);
+const ALLOWED_ORIGINS = new Set([
+  `http://127.0.0.1:${PORT}`,
+  `http://localhost:${PORT}`,
+  `http://[::1]:${PORT}`,
+]);
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '');
+  if (!ALLOWED_HOSTS.has(host.toLowerCase())) {
+    return res.status(421).type('text/plain').send('Misdirected request: this helper only serves http://127.0.0.1:' + PORT + '/.');
+  }
+  // Mutating methods also require an allowlisted Origin (blocks rebinding +
+  // cross-origin POST/DELETE from any other site while the helper is up).
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const origin = String(req.headers.origin || '');
+    if (!origin || !ALLOWED_ORIGINS.has(origin.toLowerCase())) {
+      return res.status(403).type('text/plain').send('Forbidden: Origin header missing or not allowed for mutating requests.');
+    }
+  }
+  // Defense in depth: no cache, deny framing.
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '128kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -170,7 +203,14 @@ app.get('/api/health', async (_req, res) => {
 
 app.get('/api/doctor', async (_req, res) => {
   const r = await decepticon(['doctor']);
-  res.json(r);
+  // Strip anything that looks like a secret (API-key previews, bearer tokens)
+  // so a compromised UI / rebinding attempt cannot exfiltrate credential hints.
+  const scrub = (s) => String(s || '')
+    .replace(/sk-ant-[A-Za-z0-9_-]+/g, 'sk-ant-***')
+    .replace(/sk-[A-Za-z0-9]{20,}/g, 'sk-***')
+    .replace(/(bearer\s+)[A-Za-z0-9._-]+/gi, '$1***')
+    .replace(/([A-Z_]*API_KEY[A-Z_]*\s*[:=]\s*)\S+/g, '$1***');
+  res.json({ code: r.code, stdout: scrub(r.stdout), stderr: scrub(r.stderr) });
 });
 
 app.get('/api/env', async (_req, res) => {

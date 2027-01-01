@@ -249,6 +249,7 @@ function toast(msg, kind) {
   setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function api(path, opts) {
   return fetch(path, opts).then(async r => {
     const j = await r.json().catch(() => ({}));
@@ -342,11 +343,11 @@ async function refreshEngagements() {
       const tr = document.createElement('tr');
       const badge = /approved/i.test(it.status) ? 'ok' : (/draft|missing/i.test(it.status) ? 'warn' : '');
       tr.innerHTML = `
-        <td class="mono">${it.slug}</td>
-        <td><span class="pill ${badge}">${it.status || '—'}</span></td>
+        <td class="mono">${esc(it.slug)}</td>
+        <td><span class="pill ${esc(badge)}">${esc(it.status || '—')}</span></td>
         <td class="row-actions">
-          <button class="btn ghost launch" data-slug="${it.slug}">Launch CLI</button>
-          <button class="btn ghost del" data-slug="${it.slug}">Delete</button>
+          <button class="btn ghost launch" data-slug="${esc(it.slug)}">Launch CLI</button>
+          <button class="btn ghost del" data-slug="${esc(it.slug)}">Delete</button>
         </td>`;
       tb.appendChild(tr);
     }
@@ -393,11 +394,12 @@ async function refreshServices() {
     for (const c of r.items) {
       const tr = document.createElement('tr');
       const health = /healthy/i.test(c.Status) ? 'ok' : /restarting|unhealthy|exited/i.test(c.Status) ? 'bad' : 'warn';
+      const name = c.Names || c.Name || '';
       tr.innerHTML = `
-        <td class="mono">${c.Names || c.Name || ''}</td>
-        <td><span class="pill ${health}">${(c.Status || '').replace(/^Up /, '')}</span></td>
-        <td class="mono" style="font-size: 11px">${(c.Ports || '').replace(/,/g, ', ')}</td>
-        <td class="row-actions"><button class="btn ghost logs" data-name="${c.Names || c.Name}">Logs</button></td>`;
+        <td class="mono">${esc(name)}</td>
+        <td><span class="pill ${esc(health)}">${esc((c.Status || '').replace(/^Up /, ''))}</span></td>
+        <td class="mono" style="font-size: 11px">${esc((c.Ports || '').replace(/,/g, ', '))}</td>
+        <td class="row-actions"><button class="btn ghost logs" data-name="${esc(name)}">Logs</button></td>`;
       tb.appendChild(tr);
     }
     table.appendChild(tb);
