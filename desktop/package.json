@@ -1,0 +1,16 @@
+{
+  "name": "decepticon-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop wrapper for Decepticon — dashboard, engagement management, service control, and chat launcher, without the terminal TUI.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

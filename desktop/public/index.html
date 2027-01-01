@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Decepticon Desktop</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111418;
+    --bg-2: #171b21;
+    --panel: #1c2128;
+    --panel-2: #222833;
+    --border: #2c333d;
+    --text: #e6e6e6;
+    --muted: #8a93a0;
+    --accent: #a73135;
+    --accent-2: #d04447;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Cascadia Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: linear-gradient(180deg, #1a1e24 0%, #151920 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.3px; }
+  header .accent { color: var(--accent-2); }
+  .health { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .health .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); vertical-align: middle; margin-right: 6px; }
+  .health.ok .dot { background: var(--ok); }
+  .health.bad .dot { background: var(--bad); }
+
+  nav.tabs { display: flex; gap: 2px; padding: 0 20px; background: var(--bg-2); border-bottom: 1px solid var(--border); }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 12px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 2px solid transparent;
+    font-family: inherit;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  main { padding: 22px; max-width: 1080px; margin: 0 auto; }
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.4px; text-transform: uppercase; }
+  .card p.desc { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+
+  label { display: block; margin: 12px 0 4px; font-size: 12px; color: var(--muted); }
+  input[type=text], input[type=password], input[type=number], textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  textarea { resize: vertical; min-height: 60px; font-family: var(--mono); }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent-2); }
+
+  button.btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 10px;
+  }
+  button.btn:hover { background: var(--accent-2); }
+  button.btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button.btn.ghost:hover { border-color: var(--accent-2); color: var(--accent-2); }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 12px; }
+  .row-actions button { margin-right: 6px; padding: 4px 10px; font-size: 12px; }
+
+  .toast {
+    position: fixed; right: 20px; bottom: 20px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 12px 16px; border-radius: 6px; max-width: 420px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    font-size: 13px;
+  }
+  .toast.ok { border-color: var(--ok); }
+  .toast.bad { border-color: var(--bad); }
+  .toast.hidden { display: none; }
+
+  pre.log {
+    background: #0b0e12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    max-height: 420px;
+    overflow: auto;
+    color: #d4d4d4;
+    white-space: pre-wrap;
+    margin-top: 12px;
+  }
+
+  .status-ok { color: var(--ok); }
+  .status-warn { color: var(--warn); }
+  .status-bad { color: var(--bad); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); }
+  .pill.ok { color: var(--ok); border-color: #264b2e; }
+  .pill.bad { color: var(--bad); border-color: #5a2a2a; }
+  .pill.warn { color: var(--warn); border-color: #5a4a20; }
+  small.muted { color: var(--muted); }
+  code { font-family: var(--mono); background: var(--bg); padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); font-size: 12px; }
+  .flex { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DECEPTICON <span class="accent">•</span> desktop</h1>
+  <div class="health" id="health"><span class="dot"></span><span id="health-text">checking…</span></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="setup" class="active">Setup</button>
+  <button data-tab="engagements">Engagements</button>
+  <button data-tab="services">Services</button>
+  <button data-tab="logs">Logs</button>
+</nav>
+
+<main>
+
+  <!-- ─── Setup ─── -->
+  <section class="tab active" id="tab-setup">
+    <div class="card">
+      <h2>Anthropic API key</h2>
+      <p class="desc">Stored in <code>~/.decepticon/.env</code> as <code>ANTHROPIC_API_KEY</code>, readable only by your user account. Paste a key that starts with <code>sk-ant-</code>.</p>
+      <div id="key-status" class="flex"></div>
+      <label for="api-key">API key</label>
+      <input type="password" id="api-key" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button class="btn" id="save-key">Save key</button>
+    </div>
+
+    <div class="card">
+      <h2>Installation diagnostics</h2>
+      <p class="desc">Equivalent of <code>decepticon doctor</code> — runtime, compose, config, auth, LangGraph service.</p>
+      <button class="btn ghost" id="run-doctor">Run doctor</button>
+      <pre class="log" id="doctor-out"></pre>
+    </div>
+  </section>
+
+  <!-- ─── Engagements ─── -->
+  <section class="tab" id="tab-engagements">
+    <div class="card">
+      <h2>New engagement</h2>
+      <p class="desc">Writes <code>plan/roe.json</code> in both workspace and trusted stores — same bytes as the launcher picker, but without the TUI.</p>
+      <label for="eng-slug">Name (slug)</label>
+      <input type="text" id="eng-slug" placeholder="juice-shop" />
+      <label for="eng-in">In-scope targets</label>
+      <textarea id="eng-in" placeholder="host.docker.internal, 10.0.1.0/24, *.example.com"></textarea>
+      <label for="eng-out">Out of scope (optional)</label>
+      <textarea id="eng-out" placeholder="admin.example.com"></textarea>
+      <label for="eng-days">Authorized window (days)</label>
+      <input type="number" id="eng-days" value="7" min="1" max="365" />
+      <button class="btn" id="create-eng">Create engagement</button>
+    </div>
+
+    <div class="card">
+      <h2>Existing engagements</h2>
+      <p class="desc">Use <b>Launch CLI</b> to open the Red-agent TUI in a new PowerShell window for that engagement.</p>
+      <button class="btn ghost" id="refresh-eng">Refresh</button>
+      <div id="eng-list"></div>
+    </div>
+  </section>
+
+  <!-- ─── Services ─── -->
+  <section class="tab" id="tab-services">
+    <div class="card">
+      <h2>Docker services</h2>
+      <p class="desc">The Decepticon Compose stack. <b>Up</b> boots all services; <b>Down</b> stops them (keeps volumes).</p>
+      <div class="flex">
+        <button class="btn" id="svc-up">Start all (up -d)</button>
+        <button class="btn ghost" id="svc-down">Stop all (down)</button>
+        <button class="btn ghost" id="svc-refresh">Refresh</button>
+      </div>
+      <div id="svc-list"></div>
+    </div>
+  </section>
+
+  <!-- ─── Logs ─── -->
+  <section class="tab" id="tab-logs">
+    <div class="card">
+      <h2>Container logs</h2>
+      <p class="desc">Last N lines from <code>docker logs &lt;container&gt;</code>. Click a container above, or type its name.</p>
+      <div class="flex">
+        <input type="text" id="log-name" placeholder="decepticon-langgraph" style="flex: 1" />
+        <input type="number" id="log-tail" value="200" style="width: 100px" />
+        <button class="btn" id="log-fetch">Fetch</button>
+      </div>
+      <pre class="log" id="log-out"></pre>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+function toast(msg, kind) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (kind || '');
+  setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+function api(path, opts) {
+  return fetch(path, opts).then(async r => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  });
+}
+
+// Tabs
+$$('#tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('#tabs button').forEach(b => b.classList.remove('active'));
+    $$('section.tab').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    $('#tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'engagements') refreshEngagements();
+    if (btn.dataset.tab === 'services') refreshServices();
+  });
+});
+
+// Health poll
+async function poll() {
+  try {
+    const h = await api('/api/health');
+    const env = await api('/api/env');
+    const text = `home: ${h.decepticon_home}  •  bin: ${h.bin_exists ? 'ok' : 'missing'}  •  key: ${env.has_anthropic_key ? 'set' : 'not set'}`;
+    $('#health-text').textContent = text;
+    $('#health').className = 'health ' + (h.bin_exists ? 'ok' : 'bad');
+    renderKeyStatus(env);
+  } catch (e) {
+    $('#health-text').textContent = 'backend unreachable';
+    $('#health').className = 'health bad';
+  }
+}
+setInterval(poll, 5000);
+poll();
+
+function renderKeyStatus(env) {
+  const el = $('#key-status');
+  el.innerHTML = '';
+  const p = document.createElement('span');
+  if (env.has_anthropic_key) {
+    p.className = 'pill ok'; p.textContent = 'API key set';
+  } else {
+    p.className = 'pill bad'; p.textContent = 'API key NOT set';
+  }
+  el.appendChild(p);
+  if (env.auth_priority) {
+    const q = document.createElement('span');
+    q.className = 'pill'; q.textContent = 'auth: ' + env.auth_priority;
+    el.appendChild(q);
+  }
+  if (env.model_profile) {
+    const q = document.createElement('span');
+    q.className = 'pill'; q.textContent = 'profile: ' + env.model_profile;
+    el.appendChild(q);
+  }
+}
+
+// Setup
+$('#save-key').addEventListener('click', async () => {
+  const key = $('#api-key').value.trim();
+  try {
+    await api('/api/env/anthropic-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    toast('API key saved to .env', 'ok');
+    $('#api-key').value = '';
+    poll();
+  } catch (e) { toast(e.message, 'bad'); }
+});
+$('#run-doctor').addEventListener('click', async () => {
+  $('#doctor-out').textContent = 'running…';
+  try {
+    const r = await api('/api/doctor');
+    $('#doctor-out').textContent = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '');
+  } catch (e) { $('#doctor-out').textContent = e.message; }
+});
+
+// Engagements
+async function refreshEngagements() {
+  try {
+    const r = await api('/api/engagements');
+    const el = $('#eng-list');
+    if (!r.items || r.items.length === 0) {
+      el.innerHTML = '<p class="desc">No engagements yet. Create one above.</p>';
+      return;
+    }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>Slug</th><th>Status</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for (const it of r.items) {
+      const tr = document.createElement('tr');
+      const badge = /approved/i.test(it.status) ? 'ok' : (/draft|missing/i.test(it.status) ? 'warn' : '');
+      tr.innerHTML = `
+        <td class="mono">${it.slug}</td>
+        <td><span class="pill ${badge}">${it.status || '—'}</span></td>
+        <td class="row-actions">
+          <button class="btn ghost launch" data-slug="${it.slug}">Launch CLI</button>
+          <button class="btn ghost del" data-slug="${it.slug}">Delete</button>
+        </td>`;
+      tb.appendChild(tr);
+    }
+    table.appendChild(tb);
+    el.innerHTML = '';
+    el.appendChild(table);
+    el.querySelectorAll('button.launch').forEach(b => b.addEventListener('click', () => launchCli(b.dataset.slug)));
+    el.querySelectorAll('button.del').forEach(b => b.addEventListener('click', () => deleteEng(b.dataset.slug)));
+  } catch (e) { toast(e.message, 'bad'); }
+}
+async function launchCli(slug) {
+  try { await api('/api/attach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }) }); toast('Opened PowerShell for ' + slug, 'ok'); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+async function deleteEng(slug) {
+  if (!confirm('Delete engagement ' + slug + '? This removes the workspace folder and trusted RoE. Evidence inside is LOST.')) return;
+  try { await api('/api/engagements/' + encodeURIComponent(slug), { method: 'DELETE' }); toast('Deleted', 'ok'); refreshEngagements(); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+$('#refresh-eng').addEventListener('click', refreshEngagements);
+$('#create-eng').addEventListener('click', async () => {
+  const body = {
+    slug: $('#eng-slug').value.trim(),
+    in_scope: $('#eng-in').value.trim(),
+    out_of_scope: $('#eng-out').value.trim(),
+    window_days: Number($('#eng-days').value || 7),
+  };
+  try { const r = await api('/api/engagements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); toast('Created ' + r.slug, 'ok'); $('#eng-slug').value = ''; $('#eng-in').value = ''; $('#eng-out').value = ''; refreshEngagements(); }
+  catch (e) { toast(e.message, 'bad'); }
+});
+
+// Services
+async function refreshServices() {
+  try {
+    const r = await api('/api/services');
+    const el = $('#svc-list');
+    if (!r.items || r.items.length === 0) {
+      el.innerHTML = '<p class="desc">No Decepticon containers running. Click <b>Start all</b> to boot the stack.</p>';
+      return;
+    }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>Name</th><th>Status</th><th>Ports</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for (const c of r.items) {
+      const tr = document.createElement('tr');
+      const health = /healthy/i.test(c.Status) ? 'ok' : /restarting|unhealthy|exited/i.test(c.Status) ? 'bad' : 'warn';
+      tr.innerHTML = `
+        <td class="mono">${c.Names || c.Name || ''}</td>
+        <td><span class="pill ${health}">${(c.Status || '').replace(/^Up /, '')}</span></td>
+        <td class="mono" style="font-size: 11px">${(c.Ports || '').replace(/,/g, ', ')}</td>
+        <td class="row-actions"><button class="btn ghost logs" data-name="${c.Names || c.Name}">Logs</button></td>`;
+      tb.appendChild(tr);
+    }
+    table.appendChild(tb);
+    el.innerHTML = '';
+    el.appendChild(table);
+    el.querySelectorAll('button.logs').forEach(b => b.addEventListener('click', () => {
+      document.querySelector('nav.tabs button[data-tab="logs"]').click();
+      $('#log-name').value = b.dataset.name;
+      $('#log-fetch').click();
+    }));
+  } catch (e) { toast(e.message, 'bad'); }
+}
+$('#svc-refresh').addEventListener('click', refreshServices);
+$('#svc-up').addEventListener('click', async () => {
+  toast('Starting stack…'); try { await api('/api/services/up', { method: 'POST' }); toast('Stack started', 'ok'); refreshServices(); } catch (e) { toast(e.message, 'bad'); }
+});
+$('#svc-down').addEventListener('click', async () => {
+  if (!confirm('Stop ALL Decepticon services?')) return;
+  try { await api('/api/services/down', { method: 'POST' }); toast('Stack stopped', 'ok'); refreshServices(); } catch (e) { toast(e.message, 'bad'); }
+});
+
+// Logs
+$('#log-fetch').addEventListener('click', async () => {
+  const name = $('#log-name').value.trim(); const tail = Number($('#log-tail').value || 200);
+  if (!name) return toast('enter container name', 'bad');
+  $('#log-out').textContent = 'loading…';
+  try { const r = await fetch('/api/logs/' + encodeURIComponent(name) + '?tail=' + tail); $('#log-out').textContent = await r.text(); }
+  catch (e) { $('#log-out').textContent = e.message; }
+});
+</script>
+</body>
+</html>
