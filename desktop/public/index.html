@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Decepticon Desktop</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>Decepticon Desktop</h1>
+    <div class="health" id="health" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="health-text">checking…</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Decepticon sections">
+    <button role="tab" id="tab-providers-btn" aria-controls="tab-providers" aria-selected="true" tabindex="0" data-tab="providers">Providers</button>
+    <button role="tab" id="tab-engagements-btn" aria-controls="tab-engagements" aria-selected="false" tabindex="-1" data-tab="engagements">Engagements</button>
+    <button role="tab" id="tab-chat-btn" aria-controls="tab-chat" aria-selected="false" tabindex="-1" data-tab="chat">Chat</button>
+    <button role="tab" id="tab-services-btn" aria-controls="tab-services" aria-selected="false" tabindex="-1" data-tab="services">Services</button>
+    <button role="tab" id="tab-settings-btn" aria-controls="tab-settings" aria-selected="false" tabindex="-1" data-tab="settings">Settings</button>
+    <button role="tab" id="tab-logs-btn" aria-controls="tab-logs" aria-selected="false" tabindex="-1" data-tab="logs">Logs</button>
+  </nav>
+
+  <main>
+    <!-- Providers -->
+    <section class="tab active" role="tabpanel" id="tab-providers" aria-labelledby="tab-providers-btn" tabindex="0">
+      <div class="card">
+        <h2>LLM providers</h2>
+        <p class="desc">Store keys for one or more providers. Only the provider marked <em>Active</em> is used by engagements; others stay for quick switching. All keys live in <code>~/.decepticon/.env</code> with mode 0600 (ACL-locked to your user on Windows).</p>
+        <div id="providers"></div>
+      </div>
+      <div class="card">
+        <h2>Add a provider</h2>
+        <form id="add-provider">
+          <label>Provider
+            <select id="pr-id"></select>
+          </label>
+          <label id="pr-key-wrap">API key
+            <div class="reveal">
+              <input id="pr-key" type="password" autocomplete="new-password" placeholder="sk-ant-api03-…" />
+              <button type="button" class="btn ghost small" id="pr-key-reveal" aria-pressed="false" aria-label="Show key">show</button>
+            </div>
+            <p class="hint" id="pr-note">Select a provider to see instructions.</p>
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="pr-priority" checked />
+            Make this the active provider now
+          </label>
+          <div class="row-actions">
+            <button class="btn" id="pr-save" type="submit">Save credential</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Engagements -->
+    <section class="tab" role="tabpanel" id="tab-engagements" aria-labelledby="tab-engagements-btn" tabindex="0" hidden>
+      <div class="card">
+        <h2>Engagements</h2>
+        <p class="desc">Each engagement is an isolated workspace with its own Rules of Engagement. Writing here is equivalent to what the launcher's picker writes on disk — same validator, same scope-conflict rules, no TUI.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Slug</th><th>Status</th><th></th></tr></thead>
+            <tbody id="eng-rows"><tr><td colspan="3" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="eng-warn" class="hint muted"></div>
+      </div>
+      <div class="card">
+        <h2>Create engagement</h2>
+        <form id="create-eng">
+          <label>Slug
+            <input id="eng-slug" placeholder="juice-shop" required />
+            <p class="hint">3–64 chars of lowercase letters, digits, hyphens; starts and ends with an alphanumeric.</p>
+          </label>
+          <label>In scope (comma or newline separated)
+            <textarea id="eng-in" rows="2" placeholder="host.docker.internal, 10.0.0.0/24, *.staging.example.com" required></textarea>
+          </label>
+          <label>Out of scope (optional)
+            <textarea id="eng-out" rows="2" placeholder=""></textarea>
+          </label>
+          <label>Forbidden destinations (optional)
+            <textarea id="eng-fb" rows="1" placeholder=""></textarea>
+          </label>
+          <label>Authorized window (days)
+            <input id="eng-days" type="number" value="7" min="1" max="365" />
+          </label>
+          <div class="row-actions">
+            <button class="btn" id="eng-create" type="submit">Create engagement</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Chat -->
+    <section class="tab" role="tabpanel" id="tab-chat" aria-labelledby="tab-chat-btn" tabindex="0" hidden>
+      <div class="card">
+        <h2>Converse with the orchestrator</h2>
+        <p class="desc">Messages stream through the LangGraph-compatible Quantum API on <code>127.0.0.1:2024</code>. Same backend path as <code>decepticon attach</code>, without the TUI.</p>
+        <div id="chat-preflight" class="pill-row"></div>
+        <div class="row">
+          <label style="flex:2">Engagement
+            <select id="chat-eng"></select>
+          </label>
+          <label style="flex:2">Thread
+            <select id="chat-thread"><option value="">(new thread)</option></select>
+          </label>
+          <label style="flex:1">Assistant
+            <input id="chat-assistant" value="decepticon" />
+          </label>
+        </div>
+        <div id="chat-transcript" role="log" aria-live="polite" aria-relevant="additions" aria-label="Agent transcript"></div>
+        <label class="composer">
+          <span class="vh">Message</span>
+          <textarea id="chat-input" rows="3" placeholder="Reconnaissance on host.docker.internal; report open ports and a short risk note. Ctrl+Enter sends."></textarea>
+        </label>
+        <div class="row-actions">
+          <button class="btn" id="chat-send" type="button">Send</button>
+          <button class="btn ghost" id="chat-cancel" type="button" disabled>Stop run</button>
+          <button class="btn ghost" id="chat-reattach" type="button">Reattach</button>
+          <span id="chat-runid" class="muted small"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section class="tab" role="tabpanel" id="tab-services" aria-labelledby="tab-services-btn" tabindex="0" hidden>
+      <div class="card">
+        <h2>Decepticon stack</h2>
+        <p class="desc">Compose project <code id="svc-project">?</code>. Docker compose always runs with the override file (when present) so the 3.0.0 LiteLLM patches are applied.</p>
+        <div class="row-actions">
+          <button class="btn" id="svc-up">Start all</button>
+          <button class="btn ghost" id="svc-down">Stop all</button>
+          <button class="btn ghost" id="svc-pull">Pull images</button>
+          <button class="btn ghost" id="svc-reset">Reset</button>
+          <button class="btn ghost" id="svc-repair">Repair binds</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Status</th><th>Ports</th><th></th></tr></thead>
+            <tbody id="svc-rows"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <details class="patches">
+          <summary>Patch override status</summary>
+          <pre id="patch-status" class="output muted small">loading…</pre>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Doctor</h2>
+        <p class="desc">Equivalent to <code>decepticon doctor</code>. Secrets are scrubbed before being returned to this UI.</p>
+        <div class="row-actions"><button class="btn" id="run-doctor">Run doctor</button></div>
+        <pre id="doctor-out" class="output small">not run yet</pre>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="tab" role="tabpanel" id="tab-settings" aria-labelledby="tab-settings-btn" tabindex="0" hidden>
+      <div class="card">
+        <h2>Environment</h2>
+        <p class="desc">Everything here lands in <code>~/.decepticon/.env</code> with mode 0600. Leave a field empty and save to remove that key from .env.</p>
+        <form id="settings">
+          <div class="row">
+            <label style="flex:1">Model profile
+              <select id="s-profile"><option value="">(keep)</option><option value="eco">eco</option><option value="standard">standard</option><option value="power">power</option></select>
+            </label>
+            <label style="flex:1">Language
+              <select id="s-language"><option value="">(keep)</option><option value="en">en</option><option value="ru">ru</option><option value="es">es</option><option value="de">de</option><option value="fr">fr</option><option value="pt">pt</option><option value="zh">zh</option><option value="ja">ja</option></select>
+            </label>
+          </div>
+          <label>Fallback model (DECEPTICON_FALLBACK_MODEL)
+            <input id="s-fallback" placeholder="claude-opus-4-7, gpt-5, gemini-2.5-pro, …" />
+          </label>
+          <label>Decepticon version pin (DECEPTICON_VERSION)
+            <input id="s-version" placeholder="3.0.0" />
+          </label>
+          <label>Stack name (DECEPTICON_STACK_NAME)
+            <input id="s-stack" placeholder="" />
+          </label>
+          <label>Quantum API token (DECEPTICON_QUANTUM_API_TOKEN)
+            <div class="reveal">
+              <input id="s-quantum" type="password" autocomplete="new-password" placeholder="secret token from onboard" />
+              <button type="button" class="btn ghost small" id="s-quantum-reveal" aria-pressed="false" aria-label="Show token">show</button>
+            </div>
+            <p class="hint">Required for the Chat tab. Created by <code>decepticon onboard</code>; paste it here to store it.</p>
+          </label>
+          <label>Custom OpenAI-compat endpoint URL (DECEPTICON_CUSTOM_OPENAI_API_URL)
+            <input id="s-custom-url" placeholder="http://localhost:8000/v1" />
+          </label>
+          <label>Ollama host (OLLAMA_HOST)
+            <input id="s-ollama-host" placeholder="http://localhost:11434" />
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="s-telemetry" />
+            Allow telemetry (DECEPTICON_TELEMETRY=1)
+          </label>
+          <div class="row-actions"><button class="btn" type="submit">Save settings</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section class="tab" role="tabpanel" id="tab-logs" aria-labelledby="tab-logs-btn" tabindex="0" hidden>
+      <div class="card">
+        <h2>Container logs</h2>
+        <p class="desc">Tail the most recent output of one Docker container.</p>
+        <div class="row">
+          <label style="flex:1">Container
+            <input id="log-name" placeholder="decepticon-langgraph" />
+          </label>
+          <label>Tail lines
+            <input id="log-tail" type="number" min="1" max="2000" value="200" style="width:110px" />
+          </label>
+          <div class="row-actions" style="align-self:end"><button class="btn" id="log-fetch">Fetch</button></div>
+        </div>
+        <pre id="log-out" class="output small">no logs yet</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/main.js" defer></script>
+  <script src="/chat.js" defer></script>
+</body>
+</html>
