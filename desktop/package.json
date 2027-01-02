@@ -1,11 +1,12 @@
 {
   "name": "decepticon-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Desktop wrapper for Decepticon — dashboard, engagement management, service control, and chat launcher, without the terminal TUI.",
+  "description": "Local helper + browser UI for Decepticon — credential management, engagement workspace, chat, Docker stack control and logs, without the terminal TUI.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "express": "^4.19.2"
